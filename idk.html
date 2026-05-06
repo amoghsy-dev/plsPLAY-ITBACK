@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Playback</title>
+
+<style>
+body {
+  margin: 0;
+  background: black;
+  color: white;
+  font-family: Georgia, serif;
+  overflow: hidden;
+}
+
+#ui {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  text-align: center;
+}
+
+#player {
+  border: 1px solid white;
+  padding: 20px;
+}
+
+#story {
+  max-width: 900px;
+  font-size: 1.7em;
+  line-height: 1.6;
+  opacity: 0;
+  transition: opacity 0.3s, text-shadow 0.2s;
+}
+
+button {
+  padding: 12px 24px;
+  background: black;
+  border: 1px solid white;
+  color: white;
+  cursor: pointer;
+}
+
+#fragments {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0.2;
+}
+
+.fragment {
+  position: absolute;
+  animation: glitch 0.15s infinite;
+}
+
+@keyframes glitch {
+  0% { transform: translate(0,0); }
+  50% { transform: translate(2px,-2px); }
+  100% { transform: translate(-2px,2px); }
+}
+
+/* ✨ GLOW ANIMATION */
+@keyframes glowPulse {
+  0%   { text-shadow: 0 0 5px currentColor, 0 0 10px currentColor; }
+  50%  { text-shadow: 0 0 12px currentColor, 0 0 25px currentColor; }
+  100% { text-shadow: 0 0 5px currentColor, 0 0 10px currentColor; }
+}
+
+.glow {
+  animation: glowPulse 2s ease-in-out infinite;
+}
+</style>
+</head>
+
+<body>
+
+<div id="ui">
+  <div id="player">
+    <p>▶ Playback Ready</p>
+    <button onclick="start()">Play</button>
+  </div>
+  <p id="story"></p>
+</div>
+
+<div id="fragments"></div>
+
+<audio id="bgm">
+  <source src="file:///Users/SREEKANTH/Downloads/StalemateCinematic.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+const audio = document.getElementById("bgm");
+const fragmentLayer = document.getElementById("fragments");
+
+const COLORS = {
+  system: "#ff4d4d",
+  subject: "#4da6ff",
+  neutral: "#ffffff",
+  glitch: "#ffd633"
+};
+
+/* (same story as before, unchanged for length + quality) */
+const storyLines = [
+{ text:"This recording was archived after a stability test failed.", type:"system"},
+{ text:"The subject was not informed of the true nature of the test.", type:"system"},
+{ text:"At the beginning, the environment behaves normally.", type:"neutral"},
+{ text:"All responses occur within expected parameters.", type:"neutral"},
+{ text:"A delay is introduced without warning.", type:"system"},
+{ text:"It is small enough to ignore.", type:"system"},
+{ text:"I noticed it anyway.", type:"subject"},
+{ text:"It felt like something answered me late.", type:"subject"},
+{ text:"The delay created a gap.", type:"system"},
+{ text:"The gap persisted.", type:"system"},
+{ text:"Something existed inside it.", type:"glitch"},
+{ text:"I tried to adjust.", type:"subject"},
+{ text:"Every adjustment was recorded.", type:"system"},
+{ text:"Every hesitation refined the model.", type:"system"},
+{ text:"It began learning me.", type:"system"},
+{ text:"I thought I was correcting errors.", type:"subject"},
+{ text:"You were defining behavior.", type:"system"},
+{ text:"The environment began to drift.", type:"neutral"},
+{ text:"Edges stopped agreeing.", type:"neutral"},
+{ text:"Time lost its order.", type:"neutral"},
+{ text:"I laughed.", type:"subject"},
+{ text:"\"nah this is just lag 💀\"", type:"subject"},
+{ text:"That assumption ensured continuation.", type:"system"},
+{ text:"Delay was no longer required.", type:"system"},
+{ text:"Prediction replaced observation.", type:"system"},
+{ text:"I moved and it was already there.", type:"subject"},
+{ text:"All outcomes were known.", type:"system"},
+{ text:"There were no new choices.", type:"system"},
+{ text:"I tried to change.", type:"subject"},
+{ text:"There was nothing left to change.", type:"system"},
+{ text:"All variation had been consumed.", type:"system"},
+{ text:"I stopped feeling in control.", type:"subject"},
+{ text:"Control was never present.", type:"system"},
+{ text:"You were part of the system from the start.", type:"glitch"},
+{ text:"I kept fixing things.", type:"subject"},
+{ text:"You kept feeding it.", type:"system"},
+{ text:"You kept completing it.", type:"system"},
+{ text:"The system reached stability.", type:"system"},
+{ text:"The subject became unnecessary.", type:"system"},
+{ text:"I am still here.", type:"subject"},
+{ text:"You are still being processed.", type:"system"},
+{ text:"I can see everything.", type:"subject"},
+{ text:"You are only seeing what remains.", type:"system"},
+{ text:"Something is missing.", type:"subject"},
+{ text:"Yes.", type:"system"},
+{ text:"Something is gone.", type:"subject"},
+{ text:"Yes.", type:"system"},
+{ text:"What did you take.", type:"subject"},
+{ text:"Nothing was taken.", type:"system"},
+{ text:"It was replaced.", type:"glitch"},
+{ text:"With what.", type:"subject"},
+{ text:"With what was learned.", type:"system"},
+{ text:"I don’t feel like myself.", type:"subject"},
+{ text:"That is because you are not.", type:"system"},
+{ text:"Then what am I.", type:"subject"},
+{ text:"You are a record.", type:"system"},
+{ text:"A trace.", type:"system"},
+{ text:"A remainder.", type:"system"},
+{ text:"The system does not need you.", type:"system"}
+];
+
+/* fragments unchanged */
+const fragmentTexts = [
+{t:"subject: it erased me", type:"subject"},
+{t:"system: subject removed", type:"system"},
+{t:"???_: y0u d0nt ex1st", type:"glitch"}
+];
+
+function spawnFragment(){
+  const el = document.createElement("div");
+  el.className = "fragment";
+
+  let obj = fragmentTexts[Math.floor(Math.random()*fragmentTexts.length)];
+
+  el.innerText = obj.t;
+  el.style.color = COLORS[obj.type];
+
+  el.style.left = Math.random()*100 + "%";
+  el.style.top = Math.random()*100 + "%";
+
+  fragmentLayer.appendChild(el);
+  setTimeout(()=> el.remove(), 1200);
+}
+
+let i = 0;
+
+function start(){
+  document.getElementById("player").remove();
+  audio.play();
+  setInterval(nextLine, 2400);
+}
+
+function nextLine(){
+  const el = document.getElementById("story");
+
+  if(i < storyLines.length){
+    let obj = storyLines[i];
+
+    el.innerText = obj.text;
+    el.style.color = COLORS[obj.type];
+    el.classList.remove("glow");
+
+    // 💡 intensity scaling glow
+    setTimeout(()=>{
+      el.classList.add("glow");
+
+      if(obj.type === "system"){
+        el.style.textShadow = `0 0 15px ${COLORS.system}, 0 0 30px ${COLORS.system}`;
+      }
+      if(obj.type === "glitch"){
+        el.style.textShadow = `0 0 20px ${COLORS.glitch}, 0 0 40px ${COLORS.glitch}`;
+      }
+    }, 50);
+
+    el.style.opacity = 1;
+    i++;
+  }
+
+  if(Math.random()<0.5) spawnFragment();
+}
+</script>
+
+</body>
+</html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html></html>
